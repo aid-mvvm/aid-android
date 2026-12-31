@@ -44,6 +44,9 @@ jobs:
       - name: Run sample bindings tests and build
         run: ./gradlew --no-daemon :sample-bindings-tests:test :aid-android:build
 
+      - name: Run items sample app tests and build
+        run: ./gradlew --no-daemon :items-sample-app:testDebugUnitTest :items-sample-app:assembleDebug
+
       - name: Check no generated bindings or native libraries are tracked
         run: |
           git status --porcelain --untracked-files=no
