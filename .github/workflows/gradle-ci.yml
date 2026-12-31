@@ -1,0 +1,52 @@
+name: "Gradle CI"
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  kotlin-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: dtolnay/rust-toolchain@1.100.1
+
+      - name: Run unit tests before generating bindings
+        run: ./gradlew --no-daemon :aid-android:test
+
+      - name: Generate sample bindings
+        # The script clones and checks out the pinned aid-mvvm commit
+        # 4ae3b40c7530efb2feaaab05c2648dd4513dae8e by default.
+        run: bash scripts/generate-sample-bindings.sh
+
+      - name: Run sample bindings tests and build
+        run: ./gradlew --no-daemon :sample-bindings-tests:test :aid-android:build
+
+      - name: Check no generated bindings or native libraries are tracked
+        run: |
+          git status --porcelain --untracked-files=no
+          tracked="$(git ls-files | grep -E '^\.generated/|\.so$' || true)"
+          if [ -n "$tracked" ]; then
+            echo "error: generated bindings or native libraries are tracked by git:"
+            echo "$tracked"
+            exit 1
+          fi

@@ -27,8 +27,8 @@ kotlin:
   # Kotlin compiler settings
   compiler:
     jvm_target: 17
-    api_version: 1.9
-    language_version: 1.9
+    api_version: 2.1
+    language_version: 2.1
 
 # Android Specific
 android:
@@ -49,6 +49,9 @@ exclude:
     
     # General
     - .git/
+    - .generated/
+    - .kotlin/
+    - gradle/wrapper/gradle-wrapper.jar
     - "*.log"
     - "*.lock"
     - .DS_Store
@@ -73,3 +76,9 @@ exclude:
     - test-results/
     - reports/
     - coverage/
+
+repository_rules:
+  - Do not commit generated UniFFI bindings or native libraries.
+  - Write tests with names that do not contain issue keys.
+  - Use the Gradle wrapper.
+  - Keep aid-android generic and independent of app-specific bindings.
