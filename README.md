@@ -98,6 +98,31 @@ The script supports:
 
 The `:sample-bindings-tests` module is included only after generation into the default output directory. Integration tests load the native library through JNA and need no emulator. Generated output under `.generated/` is ignored by git.
 
+## Compose navigation adapter
+
+The `:aid-android-compose` module is an Android library that renders the router's current navigation state with Jetpack Compose.
+
+`ClientCoreNavigationState`, `ClientCoreModal`, and `ClientCoreNavigationAdapter` live in `:aid-android` and stay generic over an app's routes, modals, and tabs.
+
+The adapter reads navigation from `ClientCoreStore` and does not keep navigation state of its own. It does not apply one-off navigation commands.
+
+`ClientCoreNavigation` renders the top route of the active stack, sheet and full-screen modals, and an optional tab bar. The app supplies the tab ids because the router projection exposes only the active tab. Selecting a tab sends the app's select-tab event.
+
+Android system back and predictive gesture back go through `PredictiveBackHandler` to `adapter.onSystemBack()`, which dispatches the app's router Back event. Back is handled only when a modal is open or the active stack is deeper than its root. The UI then renders the updated navigation state.
+
+Consuming apps depend on the compose module and implement the navigation interfaces for their generated navigation state.
+
+Tests:
+
+```bash
+./gradlew :aid-android:test
+./gradlew :aid-android-compose:testDebugUnitTest
+```
+
+The Compose tests use Robolectric and need the Android SDK, with `ANDROID_HOME` set. After generating sample bindings, `./gradlew :sample-bindings-tests:test` also runs navigation integration tests against aid-mvvm commit `4ae3b40c7530efb2feaaab05c2648dd4513dae8e`.
+
+Requirements for the compose module: Android SDK platform 35, minSdk 24, JDK 17.
+
 ## Contributing
 
 We welcome contributions! Please see our [Contributing Guide](docs/CONTRIBUTING.md) for details on how to get started.

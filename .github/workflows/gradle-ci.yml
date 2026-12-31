@@ -33,6 +33,9 @@ jobs:
       - name: Run unit tests before generating bindings
         run: ./gradlew --no-daemon :aid-android:test
 
+      - name: Run Compose navigation tests
+        run: ./gradlew --no-daemon :aid-android-compose:testDebugUnitTest
+
       - name: Generate sample bindings
         # The script clones and checks out the pinned aid-mvvm commit
         # 4ae3b40c7530efb2feaaab05c2648dd4513dae8e by default.
