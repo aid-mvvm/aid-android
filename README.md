@@ -123,6 +123,10 @@ The Compose tests use Robolectric and need the Android SDK, with `ANDROID_HOME` 
 
 Requirements for the compose module: Android SDK platform 35, minSdk 24, JDK 17.
 
+## Items sample app
+
+See the [Items sample app](Examples/ItemsSampleApp/README.md) — a Jetpack Compose app (`com.aidmvvm.itemssample`) using the shared items reference feature through `ClientCoreStore` and `ClientCoreNavigation`.
+
 ## Contributing
 
 We welcome contributions! Please see our [Contributing Guide](docs/CONTRIBUTING.md) for details on how to get started.
