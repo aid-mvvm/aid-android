@@ -10,8 +10,8 @@ Generate sample Kotlin bindings from the aid-mvvm sample-client-core crate.
 Options:
   --aid-mvvm-dir <path>  Path to the aid-mvvm repository (or set AID_MVVM_DIR).
                           If not supplied, clone into <repo_root>/.generated/aid-mvvm.
-  --aid-mvvm-ref <ref>   Commit to check out when cloning (or set AID_MVVM_REF).
-                          Default: 4ae3b40c7530efb2feaaab05c2648dd4513dae8e.
+  --aid-mvvm-ref <ref>   Tag or commit to check out when cloning (or set AID_MVVM_REF).
+                          Default: refs/tags/v0.1.0 (release v0.1.0).
                           Ignored when --aid-mvvm-dir is supplied.
   --out-dir <path>       Output directory (default: <repo_root>/.generated/sample-bindings).
   -h, --help             Show this help message.
@@ -19,7 +19,7 @@ EOF
 }
 
 AID_MVVM_DIR="${AID_MVVM_DIR:-}"
-AID_MVVM_REF="${AID_MVVM_REF:-4ae3b40c7530efb2feaaab05c2648dd4513dae8e}"
+AID_MVVM_REF="${AID_MVVM_REF:-refs/tags/v0.1.0}"
 OUT_DIR=""
 
 while [ $# -gt 0 ]; do
@@ -93,7 +93,14 @@ if [ -z "$AID_MVVM_DIR" ]; then
     fi
     echo "Checking out aid-mvvm $AID_MVVM_REF..."
     git -C "$AID_MVVM_DIR" fetch origin "$AID_MVVM_REF"
-    git -C "$AID_MVVM_DIR" checkout --detach "$AID_MVVM_REF"
+    git -C "$AID_MVVM_DIR" checkout --detach FETCH_HEAD
+    if [ "$AID_MVVM_REF" = "refs/tags/v0.1.0" ] || [ "$AID_MVVM_REF" = "v0.1.0" ]; then
+        actual_commit="$(git -C "$AID_MVVM_DIR" rev-parse HEAD)"
+        if [ "$actual_commit" != "b502b9f54057146b784304c79d673a4155e5982e" ]; then
+            echo "error: aid-mvvm release v0.1.0 (refs/tags/v0.1.0) resolved to $actual_commit, expected b502b9f54057146b784304c79d673a4155e5982e" >&2
+            exit 1
+        fi
+    fi
 fi
 
 if ! command -v cargo >/dev/null 2>&1; then

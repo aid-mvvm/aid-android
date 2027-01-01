@@ -73,6 +73,57 @@ Other operations:
 
 Older revisions are ignored.
 
+## Framework release
+
+aid-android is pinned to aid-mvvm v0.1.0, an annotated tag resolving to commit `b502b9f54057146b784304c79d673a4155e5982e`. See the [v0.1.0 release](https://github.com/aid-mvvm/aid-mvvm/releases/tag/v0.1.0).
+
+The pin is recorded in:
+
+- `scripts/generate-sample-bindings.sh`, which holds the default tag `refs/tags/v0.1.0` and the expected commit.
+- `.github/workflows/gradle-ci.yml`, which checks out the tag and verifies the commit.
+- `README.md` and `Examples/ItemsSampleApp/README.md`, which document it.
+
+CI uses the full framework repository because it generates bindings from `samples/sample-client-core`, which is not in the source archive.
+
+### Pinning the framework in a consuming app
+
+The consuming app declares Cargo dependencies in its own client-core crate on both `aid-mvvm-core` and `aid-mvvm-router` from the Git repository `https://github.com/aid-mvvm/aid-mvvm`, both at tag `v0.1.0`, with the `uniffi` feature enabled:
+
+```toml
+[dependencies]
+aid-mvvm-core = { git = "https://github.com/aid-mvvm/aid-mvvm", tag = "v0.1.0", features = ["uniffi"] }
+aid-mvvm-router = { git = "https://github.com/aid-mvvm/aid-mvvm", tag = "v0.1.0", features = ["uniffi"] }
+```
+
+Commit `Cargo.lock` so the exact source is recorded. Then the app builds its own native library and generates its own Kotlin bindings from that client-core with UniFFI. UniFFI 0.33.0 is the version used by this release; match the UniFFI library and binding generator versions. Packaging and source-set instructions are earlier in this README.
+
+### Using the source archive
+
+Alternatively, download the source archive `https://github.com/aid-mvvm/aid-mvvm/releases/download/v0.1.0/aid-mvvm-v0.1.0-source.tar.gz` and `SHA256SUMS` from the same release download directory into one directory. Verify with `sha256sum -c SHA256SUMS` on Linux, or `shasum -a 256 -c SHA256SUMS` on macOS. Optionally compare against the recorded SHA-256 `3e3badb64deec623d9e18c3f617b5d72d340de710c2b7273215c9d47c2913175`. Stop if verification fails; extract only after success.
+
+The archive extracts to `aid-mvvm-v0.1.0` and contains the two crates under `crates/`, the root workspace files, and the toolchain file, but not `samples/`. Point both Cargo dependencies at the extracted crate directories. The checksum file from the same release detects corruption, while independently recording the expected checksum adds protection.
+
+### What the Android wrapper does not do
+
+The Android wrapper neither downloads nor commits framework native libraries or generated bindings. The consuming app generates its own bindings and ships its own single Rust library.
+
+### Local development
+
+Pass `--aid-mvvm-dir` or set `AID_MVVM_DIR` to use any local aid-mvvm checkout, including unreleased changes; the script leaves that checkout unmodified and ignores the reference option. Use `--aid-mvvm-ref` or `AID_MVVM_REF` to test another reference. Consuming apps can use local path dependencies without committing them.
+
+### Updating the pin
+
+Choose a new release, download and verify its source archive, and resolve the tag to its commit, peeling annotated tags. Update the default tag and expected commit in the generation script, the workflow tag and expected commit, both READMEs, and the recorded checksum. Compare `samples/sample-client-core/fixtures/items` from a full framework checkout with `fixtures/items` and copy unchanged only as needed, copying the new files if they changed. Review the diff, remove stale `.generated/sample-bindings` when needed, regenerate bindings, and run the existing tests:
+
+```bash
+./gradlew :aid-android:test
+./gradlew :aid-android-compose:testDebugUnitTest
+./gradlew :sample-bindings-tests:test
+./gradlew :items-sample-app:testDebugUnitTest
+```
+
+Open a pull request and confirm the `kotlin-android` CI job passes. Consuming apps update both framework dependencies together and commit their lockfile.
+
 ## Development and testing
 
 Run the unit tests, which use fake bindings:
@@ -88,12 +139,12 @@ To run integration tests, install Rust 1.100.1 and generate the sample bindings:
 ./gradlew :sample-bindings-tests:test
 ```
 
-The script clones https://github.com/aid-mvvm/aid-mvvm into `.generated/aid-mvvm` and checks out the pinned commit `4ae3b40c7530efb2feaaab05c2648dd4513dae8e`.
+The script clones https://github.com/aid-mvvm/aid-mvvm into `.generated/aid-mvvm` and checks out the default release tag `refs/tags/v0.1.0`.
 
 The script supports:
 
 - `--aid-mvvm-dir <path>` — use an existing checkout without modifying it.
-- `--aid-mvvm-ref <commit>` — check out a different commit.
+- `--aid-mvvm-ref <ref>` — check out another tag or commit.
 - `--out-dir <path>` — write generated output to a different directory.
 
 The `:sample-bindings-tests` module is included only after generation into the default output directory. Integration tests load the native library through JNA and need no emulator. Generated output under `.generated/` is ignored by git.
@@ -102,8 +153,7 @@ The `:sample-bindings-tests` module is included only after generation into the d
 
 `ItemsFixtureConformanceTest` replays every JSON fixture under `fixtures/items`
 (schema version 1), including `rejected_event_errors_sequence`. The fixtures
-are vendored from aid-mvvm/aid-mvvm commit
-`bc357d60a671a27897cec9cd2936caea41413cae` and must not be edited; the test
+are pinned to aid-mvvm v0.1.0 and must not be edited; the test
 verifies their SHA-256 hashes are unchanged after the run.
 
 The test locates `fixtures/items` by walking up from the Gradle test working
@@ -143,7 +193,7 @@ Tests:
 ./gradlew :aid-android-compose:testDebugUnitTest
 ```
 
-The Compose tests use Robolectric and need the Android SDK, with `ANDROID_HOME` set. After generating sample bindings, `./gradlew :sample-bindings-tests:test` also runs navigation integration tests against aid-mvvm commit `4ae3b40c7530efb2feaaab05c2648dd4513dae8e`.
+The Compose tests use Robolectric and need the Android SDK, with `ANDROID_HOME` set. After generating sample bindings, `./gradlew :sample-bindings-tests:test` also runs navigation integration tests against aid-mvvm v0.1.0.
 
 Requirements for the compose module: Android SDK platform 35, minSdk 24, JDK 17.
 

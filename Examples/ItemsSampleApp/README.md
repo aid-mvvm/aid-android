@@ -2,7 +2,7 @@
 
 A Jetpack Compose sample app under `Examples/ItemsSampleApp`, with applicationId and namespace `com.aidmvvm.itemssample`.
 
-It uses the shared items reference feature from the aid-mvvm sample client-core at commit `4ae3b40c7530efb2feaaab05c2648dd4513dae8e`, through `ClientCoreStore` and `ClientCoreNavigation`.
+It uses the shared items reference feature from the aid-mvvm sample client-core in [aid-mvvm v0.1.0](../../README.md#framework-release), through `ClientCoreStore` and `ClientCoreNavigation`.
 
 ## What it shows
 
