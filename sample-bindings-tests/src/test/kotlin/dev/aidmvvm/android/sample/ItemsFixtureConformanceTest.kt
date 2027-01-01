@@ -34,7 +34,9 @@ import uniffi.sample_client_core.ItemsModalEntry
 import uniffi.sample_client_core.ItemsNavigationAction
 import uniffi.sample_client_core.ItemsNavigationState
 import uniffi.sample_client_core.ItemsRoute
+import uniffi.sample_client_core.ItemsDocumentTab
 import uniffi.sample_client_core.ItemsState
+import uniffi.sample_client_core.ItemsTabWorkspace
 import uniffi.sample_client_core.SampleConfig
 import java.io.File
 import java.security.MessageDigest
@@ -261,6 +263,15 @@ class ItemsFixtureConformanceTest {
         )
     }
 
+    private fun parseTabId(value: JsonValue?): TabId {
+        val raw = when (value) {
+            is JsonValue.Obj -> value.map["value"]?.asStr().orEmpty()
+            is JsonValue.Str -> value.value
+            else -> ""
+        }
+        return TabId(raw)
+    }
+
     private fun parseEffectId(value: JsonValue?): EffectId {
         val raw = when (value) {
             is JsonValue.Obj -> value.map["value"]?.asStr().orEmpty()
@@ -281,6 +292,16 @@ class ItemsFixtureConformanceTest {
         "navigate" -> ItemsEvent.Navigate(parseNavigationAction(obj?.get("action")))
         "back" -> ItemsEvent.Back
         "opendeeplink" -> ItemsEvent.OpenDeepLink(obj?.getString("url").orEmpty())
+        "selecttab" -> ItemsEvent.SelectTab(parseTabId(obj?.get("tab_id")))
+        "closetab" -> ItemsEvent.CloseTab(parseTabId(obj?.get("tab_id")))
+        "closeothertabs" -> ItemsEvent.CloseOtherTabs(parseTabId(obj?.get("tab_id")))
+        "reordertab" -> ItemsEvent.ReorderTab(
+            parseTabId(obj?.get("tab_id")),
+            (obj?.getNumber("to_index") ?: 0.0).toLong().toUInt(),
+        )
+        "selectnexttab" -> ItemsEvent.SelectNextTab
+        "selectprevioustab" -> ItemsEvent.SelectPreviousTab
+        "restoretabs" -> ItemsEvent.RestoreTabs(obj?.getString("json").orEmpty())
         else -> error("Unknown event kind: ${obj?.get("kind")}")
     }
 
@@ -347,6 +368,21 @@ class ItemsFixtureConformanceTest {
         "active_list_effect_id" to state.activeListEffectId?.let(::toJson),
         "active_detail_effect_id" to state.activeDetailEffectId?.let(::toJson),
         "navigation" to toJson(state.navigation),
+        "tabs" to toJson(state.tabs),
+    )
+
+    private fun toJson(workspace: ItemsTabWorkspace): JsonValue = obj(
+        "tabs" to JsonValue.Arr(workspace.tabs.map(::toJson)),
+        "active_tab" to workspace.activeTab?.let(::toJson),
+    )
+
+    private fun toJson(tab: ItemsDocumentTab): JsonValue = obj(
+        "id" to toJson(tab.id),
+        "title" to str(tab.title),
+        "pinned" to JsonValue.Bool(tab.pinned),
+        "navigation" to toJson(tab.navigation),
+        "outstanding_effects" to JsonValue.Arr(tab.outstandingEffects.map(::toJson)),
+        "detail" to toJson(tab.detail),
     )
 
     private fun toJson(status: ItemsListStatus): JsonValue = when (status) {
@@ -457,6 +493,13 @@ class ItemsFixtureConformanceTest {
         is RouterException.EmptyRouteParamKey -> obj("kind" to str("empty_route_param_key"))
         is RouterException.RouteDeserializationFailed -> obj("kind" to str("route_deserialization_failed"), "detail" to str(error.detail))
         is RouterException.UnknownRoute -> obj("kind" to str("unknown_route"), "path" to str(error.path))
+        is RouterException.CannotClosePinnedTab -> obj("kind" to str("cannot_close_pinned_tab"))
+        is RouterException.CannotReorderPinnedTab -> obj("kind" to str("cannot_reorder_pinned_tab"))
+        is RouterException.DuplicateEffectId -> obj("kind" to str("duplicate_effect_id"), "effect_id" to str(error.effectId))
+        is RouterException.EmptyEffectId -> obj("kind" to str("empty_effect_id"))
+        is RouterException.InvalidTabIndex -> obj("kind" to str("invalid_tab_index"), "index" to JsonValue.Num(error.index.toLong()), "tab_count" to JsonValue.Num(error.tabCount.toLong()))
+        is RouterException.NoActiveTab -> obj("kind" to str("no_active_tab"))
+        is RouterException.TabWorkspaceJson -> obj("kind" to str("tab_workspace_json"), "message" to str(error.detail))
     }
 
     private fun toJson(error: DeepLinkException): JsonValue = when (error) {

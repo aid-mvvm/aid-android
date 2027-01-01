@@ -11,7 +11,9 @@ import uniffi.sample_client_core.ItemsDispatchOutcome
 import uniffi.sample_client_core.ItemsEffect
 import uniffi.sample_client_core.ItemsEvent
 import uniffi.sample_client_core.ItemsException
+import uniffi.aid_mvvm_router.TabId
 import uniffi.sample_client_core.ItemsNavigationAction
+import uniffi.sample_client_core.ItemsRoute
 import uniffi.sample_client_core.ItemsState
 import uniffi.sample_client_core.SampleConfig
 
@@ -62,42 +64,65 @@ class ItemsSampleController(
     fun loadList(executeEffects: Boolean = true) {
         val outcome = store.dispatch(ItemsEvent.LoadList)
         if (executeEffects) {
-            executeEffects(outcome.effects)
+            executeOutcomeEffects(outcome)
         }
     }
 
     fun openItem(itemId: String, executeEffects: Boolean = true) {
         val outcome = store.dispatch(ItemsEvent.OpenItem(itemId))
         if (executeEffects) {
-            executeEffects(outcome.effects)
+            executeOutcomeEffects(outcome)
         }
     }
 
     fun retryDetail(itemId: String, executeEffects: Boolean = true) {
         val outcome = store.dispatch(ItemsEvent.LoadDetail(itemId))
         if (executeEffects) {
-            executeEffects(outcome.effects)
+            executeOutcomeEffects(outcome)
         }
     }
 
     fun goBack() {
         try {
-            store.dispatch(ItemsEvent.Back)
+            val navigation = store.state.value.navigation
+            val isDetailTabRoot = navigation.activeStack.size <= 1 &&
+                navigation.modals.isEmpty() &&
+                navigation.currentRoute is ItemsRoute.Detail
+            val outcome = if (isDetailTabRoot) {
+                store.dispatch(ItemsEvent.SelectTab(TabId("home")))
+            } else {
+                store.dispatch(ItemsEvent.Back)
+            }
+            executeOutcomeEffects(outcome)
         } catch (e: ClientCoreException) {
             // Ignore back navigation failures.
         }
     }
 
     fun openDeepLink(url: String, executeEffects: Boolean = true) {
-        val normalizedURL = if (url.startsWith("aid://items")) {
-            "https://example.com/items" + url.removePrefix("aid://items")
-        } else {
-            url
+        val normalizedURL = when {
+            url == "aid://items" || url == "aid://items/" -> "https://example.com/items"
+            url.startsWith("aid://items") -> {
+                "https://example.com/items" + url.removePrefix("aid://items")
+            }
+            else -> url
         }
         val outcome = store.dispatch(ItemsEvent.OpenDeepLink(normalizedURL))
         if (executeEffects) {
-            executeEffects(outcome.effects)
+            executeOutcomeEffects(outcome)
         }
+    }
+
+    private fun executeOutcomeEffects(outcome: ItemsDispatchOutcome) {
+        val cancelledIds = outcome.cancelledEffects.map { it.effectId.value }.toSet()
+        val pending = outcome.effects.filter { effect ->
+            val effectId = when (effect) {
+                is ItemsEffect.FetchList -> effect.effectId.value
+                is ItemsEffect.FetchDetail -> effect.effectId.value
+            }
+            effectId !in cancelledIds
+        }
+        executeEffects(pending)
     }
 
     fun executeEffects(effects: List<ItemsEffect>) {
@@ -108,7 +133,7 @@ class ItemsSampleController(
                     if (response.status in 200u..299u) {
                         val outcome = binding.submitApiResponse(effect.effectId, response)
                         store.refreshSnapshot()
-                        executeEffects(outcome.effects)
+                        executeOutcomeEffects(outcome)
                     } else {
                         val message = "Unable to load items (HTTP ${response.status})."
                         lastTransportMessage = message
@@ -117,7 +142,7 @@ class ItemsSampleController(
                             ItemsEvent.ListLoadFailed(message),
                         )
                         store.refreshSnapshot()
-                        executeEffects(outcome.effects)
+                        executeOutcomeEffects(outcome)
                     }
                 }
                 is ItemsEffect.FetchDetail -> {
@@ -125,7 +150,7 @@ class ItemsSampleController(
                     if (response.status in 200u..299u) {
                         val outcome = binding.submitApiResponse(effect.effectId, response)
                         store.refreshSnapshot()
-                        executeEffects(outcome.effects)
+                        executeOutcomeEffects(outcome)
                     } else {
                         val message = "Unable to load item (HTTP ${response.status})."
                         lastTransportMessage = message
@@ -134,7 +159,7 @@ class ItemsSampleController(
                             ItemsEvent.DetailLoadFailed(effect.itemId, message),
                         )
                         store.refreshSnapshot()
-                        executeEffects(outcome.effects)
+                        executeOutcomeEffects(outcome)
                     }
                 }
             }
