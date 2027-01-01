@@ -247,9 +247,6 @@ class DemoTour(json: String) {
             }
             assertErrorMatches(step, e.toString())
         }
-        _cancelledEffectIds.addAll(
-            checkpointsForStep(step.index).map { "${it.sceneId}:${it.id}" }.filter { false },
-        )
         for (hit in checkpointsForStep(step.index)) {
             completedCheckpoints.add("${hit.sceneId}:${hit.id}")
         }

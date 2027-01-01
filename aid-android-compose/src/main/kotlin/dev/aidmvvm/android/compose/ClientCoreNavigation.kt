@@ -47,6 +47,7 @@ fun <
     tabs: List<Tab> = emptyList(),
     tabLabel: (Tab) -> String = { it.toString() },
     destination: @Composable (Route) -> Unit,
+    modalContent: @Composable (Route, Int) -> Unit = { route, _ -> destination(route) },
     modifier: Modifier = Modifier,
 ) {
     // Subscribing here recomposes the UI whenever the store changes;
@@ -100,7 +101,7 @@ fun <
                         },
                     )
                     topRoute?.let { route ->
-                        destination(route)
+                        modalContent(route, index)
                     }
                 }
             }

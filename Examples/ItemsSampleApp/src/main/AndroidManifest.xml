@@ -3,11 +3,12 @@
 
     <application
         android:label="Items Sample"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:label="Items Sample">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -19,8 +20,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="aid"
-                    android:host="items"
-                    android:pathPrefix="/detail" />
+                    android:host="items" />
             </intent-filter>
         </activity>
 
