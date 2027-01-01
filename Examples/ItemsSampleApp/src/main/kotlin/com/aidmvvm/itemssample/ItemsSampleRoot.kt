@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,10 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -54,6 +55,11 @@ fun ItemsSampleRoot(controller: ItemsSampleController) {
     SideEffect {
         val window = (view.context as? android.app.Activity)?.window
         if (window != null) {
+            val barColor = (if (isDarkTheme) darkColorScheme() else lightColorScheme()).background.toArgb()
+            @Suppress("DEPRECATION")
+            window.statusBarColor = barColor
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = barColor
             val controllerCompat = WindowInsetsControllerCompat(window, view)
             controllerCompat.isAppearanceLightStatusBars = !isDarkTheme
             controllerCompat.isAppearanceLightNavigationBars = !isDarkTheme
@@ -63,11 +69,12 @@ fun ItemsSampleRoot(controller: ItemsSampleController) {
     MaterialTheme(
         colorScheme = if (isDarkTheme) darkColorScheme() else lightColorScheme(),
     ) {
-        Box(
+        Surface(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
+            color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
         ) {
             ClientCoreNavigation(
                 store = controller.store,

@@ -250,13 +250,16 @@ DISPLAY_OVERRIDE_APPLIED=1
 sleep 2
 
 # Repeatable demo status bar.
-adb shell settings put global sysui_demo_allowed 1
-adb shell am broadcast -a com.android.systemui.demo -e command enter
-adb shell am broadcast -a com.android.systemui.demo -e command clock -e clock 1200
-adb shell am broadcast -a com.android.systemui.demo -e command battery -e battery_level 100 -e plugged false
-adb shell am broadcast -a com.android.systemui.demo -e command notifications -e notifications hidden
-adb shell am broadcast -a com.android.systemui.demo -e command wifi -e wifi full -e wifi_signal 4
-adb shell am broadcast -a com.android.systemui.demo -e command mobile -e mobile full -e mobile_signal 4 -e mobile_type "4G"
+apply_demo_status_bar() {
+    adb shell settings put global sysui_demo_allowed 1
+    adb shell am broadcast -a com.android.systemui.demo -e command enter
+    adb shell am broadcast -a com.android.systemui.demo -e command clock -e clock 1200
+    adb shell am broadcast -a com.android.systemui.demo -e command battery -e battery_level 100 -e plugged false
+    adb shell am broadcast -a com.android.systemui.demo -e command notifications -e notifications hidden
+    adb shell am broadcast -a com.android.systemui.demo -e command wifi -e wifi full -e wifi_signal 4
+    adb shell am broadcast -a com.android.systemui.demo -e command mobile -e mobile full -e mobile_signal 4 -e mobile_type "4G"
+}
+apply_demo_status_bar
 
 adb install -r "$DEBUG_APK"
 adb install -r "$TEST_APK"
@@ -284,6 +287,8 @@ capture_theme() {
     local is_light="$3"
 
     adb shell cmd uimode night "$night_value"
+    sleep 1
+    apply_demo_status_bar
     adb shell rm -rf "$EXTERNAL_CAPTURE_DIR"
 
     local screenrecord_pid=""
