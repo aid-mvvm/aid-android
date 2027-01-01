@@ -66,6 +66,69 @@ class DemoTourUiTest {
 
     private fun handleCheckpoint(sceneId: String, checkpointId: String) {
         when (checkpointId) {
+            "pushed-cedar" -> {
+                composeRule.waitUntil(timeoutMillis = 10_000) {
+                    composeRule.onAllNodesWithTag(
+                        "demo.detail.content",
+                        useUnmergedTree = true,
+                    ).fetchSemanticsNodes().isNotEmpty() &&
+                        composeRule.onAllNodesWithText(
+                            "Cedar Ridge Trail",
+                            useUnmergedTree = true,
+                        ).fetchSemanticsNodes().isNotEmpty()
+                }
+                composeRule.onNodeWithTag(
+                    "demo.detail.content",
+                    useUnmergedTree = true,
+                ).assertIsDisplayed()
+                composeRule.onNodeWithText(
+                    "Cedar Ridge Trail",
+                    useUnmergedTree = true,
+                ).assertIsDisplayed()
+                composeRule.onNodeWithText(
+                    "Alpine hike · 6.4 km",
+                    useUnmergedTree = true,
+                ).assertIsDisplayed()
+                assertTrue(
+                    "Loading item… must not be displayed at pushed-cedar",
+                    composeRule.onAllNodesWithText(
+                        "Loading item…",
+                        useUnmergedTree = true,
+                    ).fetchSemanticsNodes().isEmpty(),
+                )
+                composeRule.waitForIdle()
+            }
+            "pushed-harbor" -> {
+                composeRule.waitUntil(timeoutMillis = 10_000) {
+                    composeRule.onAllNodesWithTag(
+                        "demo.detail.content",
+                        useUnmergedTree = true,
+                    ).fetchSemanticsNodes().isNotEmpty() &&
+                        composeRule.onAllNodesWithText(
+                            "Harbor Morning Market",
+                            useUnmergedTree = true,
+                        ).fetchSemanticsNodes().isNotEmpty()
+                }
+                composeRule.onNodeWithTag(
+                    "demo.detail.content",
+                    useUnmergedTree = true,
+                ).assertIsDisplayed()
+                composeRule.onNodeWithText(
+                    "Harbor Morning Market",
+                    useUnmergedTree = true,
+                ).assertIsDisplayed()
+                assertTrue(
+                    "Loading item… must not be displayed at pushed-harbor",
+                    composeRule.onAllNodesWithText(
+                        "Loading item…",
+                        useUnmergedTree = true,
+                    ).fetchSemanticsNodes().isEmpty(),
+                )
+                composeRule.waitForIdle()
+            }
+        }
+
+        when (checkpointId) {
             "modal" -> composeRule.onNodeWithTag("demo.modal", useUnmergedTree = true)
                 .assertIsDisplayed()
             "list", "detail", "pushed-cedar", "pushed-harbor", "current" -> {

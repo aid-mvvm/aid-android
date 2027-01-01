@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import uniffi.sample_client_core.ItemDetailStatus
+import uniffi.sample_client_core.ItemsListStatus
 
 @Composable
 private fun DetailNavigationRow(controller: ItemsSampleController) {
@@ -63,7 +64,57 @@ fun ItemDetailScreen(itemId: String, controller: ItemsSampleController) {
     ) {
         DetailNavigationRow(controller = controller)
         when (val detailState = state.detail) {
-        is ItemDetailStatus.Idle, is ItemDetailStatus.Loading -> {
+        is ItemDetailStatus.Idle -> {
+            val listItem = (state.list as? ItemsListStatus.Loaded)
+                ?.items
+                ?.firstOrNull { it.id == itemId }
+            if (listItem != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp)
+                        .testTag("demo.detail.content"),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(
+                        text = listItem.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        text = listItem.subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.semantics {
+                                contentDescription = "Loading item"
+                            },
+                        )
+                        Text(
+                            text = "Loading item…",
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
+            }
+        }
+        is ItemDetailStatus.Loading -> {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -126,7 +177,8 @@ fun ItemDetailScreen(itemId: String, controller: ItemsSampleController) {
                     .fillMaxSize()
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(16.dp)
+                    .testTag("demo.detail.content"),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
