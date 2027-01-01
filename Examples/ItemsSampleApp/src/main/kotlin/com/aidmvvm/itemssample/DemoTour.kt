@@ -500,6 +500,8 @@ class DemoTour(json: String) {
             "load_list" -> ItemsEvent.LoadList
             "open_item" -> ItemsEvent.OpenItem(json.getString("item_id"))
             "load_detail" -> ItemsEvent.LoadDetail(json.getString("item_id"))
+            "list_load_failed" -> ItemsEvent.ListLoadFailed(json.getString("message"))
+            "detail_load_failed" -> ItemsEvent.DetailLoadFailed(json.getString("item_id"), json.getString("message"))
             "select_tab" -> ItemsEvent.SelectTab(TabId(json.getJSONObject("tab_id").getString("value")))
             "close_tab" -> ItemsEvent.CloseTab(TabId(json.getJSONObject("tab_id").getString("value")))
             "back" -> ItemsEvent.Back
