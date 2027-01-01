@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -114,7 +115,7 @@ private fun ModalListContent(controller: ItemsSampleController) {
     val state by controller.store.state.collectAsState()
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .padding(16.dp)
             .testTag("demo.modal"),
     ) {
@@ -130,7 +131,7 @@ private fun ModalListContent(controller: ItemsSampleController) {
                         TextButton(
                             onClick = { controller.openItem(item.id) },
                             modifier = Modifier
-                                .fillMaxSize()
+                                .fillMaxWidth()
                                 .testTag("demo.items.item.${item.id}"),
                         ) {
                             Text(text = item.title)
