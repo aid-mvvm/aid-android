@@ -42,7 +42,7 @@ jobs:
         run: |
           actual="$(git -C .generated/aid-mvvm rev-parse HEAD)"
           if [ "$actual" != "207c33a69f76c899d7dfdc498fba3ef1373d9de8" ]; then
-            echo "Expected aid-mvvm commit 207c33a69f76c899d7dfdc498f76c899d7dfdc498fba3ef1373d9de8, got $actual" >&2
+            echo "Expected aid-mvvm commit 207c33a69f76c899d7dfdc498fba3ef1373d9de8, got $actual" >&2
             exit 1
           fi
 
