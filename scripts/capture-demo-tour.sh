@@ -49,6 +49,30 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 cd "$REPO_ROOT"
 
+EMULATOR_PID=""
+DISPLAY_OVERRIDE_APPLIED=0
+PREV_SIZE_OVERRIDE=""
+PREV_DENSITY_OVERRIDE=""
+
+cleanup_on_exit() {
+    if [ "$DISPLAY_OVERRIDE_APPLIED" = "1" ]; then
+        if [ -n "$PREV_SIZE_OVERRIDE" ]; then
+            adb shell wm size "$PREV_SIZE_OVERRIDE" >/dev/null 2>&1 || true
+        else
+            adb shell wm size reset >/dev/null 2>&1 || true
+        fi
+        if [ -n "$PREV_DENSITY_OVERRIDE" ]; then
+            adb shell wm density "$PREV_DENSITY_OVERRIDE" >/dev/null 2>&1 || true
+        else
+            adb shell wm density reset >/dev/null 2>&1 || true
+        fi
+    fi
+    if [ -n "${EMULATOR_PID:-}" ]; then
+        kill "$EMULATOR_PID" 2>/dev/null || true
+    fi
+}
+trap cleanup_on_exit EXIT
+
 FRAMEWORK_DIR="${AID_MVVM_DIR:-.generated/aid-mvvm}"
 BINDINGS_DIR=".generated/sample-bindings"
 JNI_DIR=".generated/android-jni"
@@ -203,7 +227,6 @@ PY
     fi
     "${EMULATOR_ARGS[@]}" &
     EMULATOR_PID=$!
-    trap 'kill "$EMULATOR_PID" 2>/dev/null || true' EXIT
 fi
 
 echo "Waiting for sys.boot_completed..."
@@ -217,6 +240,14 @@ if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != "1" ]
     echo "error: device did not complete boot" >&2
     exit 1
 fi
+
+# Apply a fixed phone display, including when reusing a connected emulator.
+PREV_SIZE_OVERRIDE=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '/^Override size:/ {print $2; exit}' || true)
+PREV_DENSITY_OVERRIDE=$(adb shell wm density 2>/dev/null | tr -d '\r' | awk -F': ' '/^Override density:/ {print $2; exit}' || true)
+adb shell wm size 1080x2400
+adb shell wm density 420
+DISPLAY_OVERRIDE_APPLIED=1
+sleep 2
 
 # Repeatable demo status bar.
 adb shell settings put global sysui_demo_allowed 1

@@ -40,7 +40,7 @@ bash scripts/capture-demo-tour.sh --out-dir .generated/demo-media
 
 It requires an Android SDK with emulator and platform-tools, a system image `system-images;android-34;google_apis;x86_64`, `adb`, `ffmpeg`/`ffprobe`, Python 3, and a connected emulator or permission to start one.
 
-The command captures light and dark screenshots for the Android checkpoints, records `android-demo-tour.mp4` of the running app, and writes `manifest.json` with SHA-256 checksums, the framework commit, and the capturing repository commit.
+The command captures light and dark screenshots for the Android checkpoints, records `android-demo-tour.mp4` of the running app, and writes `manifest.json` with SHA-256 checksums, the framework commit, and the capturing repository commit. Capture uses a 1080x2400 display at 420 dpi, including when reusing a connected emulator, and restores the previous display settings afterward.
 
 Media stays in the output directory and is uploaded as a workflow artifact. It is not committed.
 
