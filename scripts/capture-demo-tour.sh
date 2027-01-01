@@ -345,6 +345,6 @@ if [ ! -f "$VALIDATOR" ]; then
     echo "error: framework validator not found: $VALIDATOR" >&2
     exit 1
 fi
-python3 "$VALIDATOR" "$OUT_DIR/manifest.json" --media-dir "$OUT_DIR"
+python3 "$VALIDATOR" "$OUT_DIR/manifest.json" --media-dir "$OUT_DIR" --tour "$TOUR_JSON"
 
 echo "Demo media written to: $OUT_DIR"
