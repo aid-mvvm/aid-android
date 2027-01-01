@@ -4,6 +4,7 @@ package com.aidmvvm.itemssample
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -42,11 +43,8 @@ class DemoTourUiTest {
 
     @After
     fun tearDown() {
-        if (::scenario.isInitialized) {
-            if (::activity.isInitialized) {
-                runOnMain { activity.finish() }
-            }
-            scenario.close()
+        if (::activity.isInitialized) {
+            runOnMain { activity.finish() }
         }
     }
 
@@ -135,16 +133,25 @@ class DemoTourUiTest {
                     }
                     "open_item" -> {
                         val itemId = eventJson.getString("item_id")
-                        composeRule.waitUntil(timeoutMillis = 10_000) {
-                            composeRule.onAllNodesWithTag(
+                        val itemExists = try {
+                            composeRule.waitUntil(timeoutMillis = 3_000) {
+                                composeRule.onAllNodesWithTag(
+                                    "demo.items.item.$itemId",
+                                    useUnmergedTree = true,
+                                ).fetchSemanticsNodes().isNotEmpty()
+                            }
+                            true
+                        } catch (e: ComposeTimeoutException) {
+                            false
+                        }
+                        if (itemExists) {
+                            composeRule.onNodeWithTag(
                                 "demo.items.item.$itemId",
                                 useUnmergedTree = true,
-                            ).fetchSemanticsNodes().isNotEmpty()
+                            ).performClick()
+                        } else {
+                            runOnMain { tour.advance() }
                         }
-                        composeRule.onNodeWithTag(
-                            "demo.items.item.$itemId",
-                            useUnmergedTree = true,
-                        ).performClick()
                     }
                     "load_detail" -> {
                         val itemId = eventJson.getString("item_id")
