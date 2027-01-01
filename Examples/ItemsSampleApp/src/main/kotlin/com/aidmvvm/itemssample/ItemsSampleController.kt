@@ -25,8 +25,10 @@ class ItemsSampleController(
     ),
     private val transport: BundledSampleTransport = BundledSampleTransport(),
     mode: SampleTransportMode = SampleTransportMode.Success,
+    demoTour: DemoTour? = null,
 ) {
-    private val app: ItemsApp = ItemsApp(config)
+    val demoTour: DemoTour? = demoTour
+    private val app: ItemsApp = ItemsApp(demoTour?.config ?: config)
     private val binding: ItemsAppBinding = ItemsAppBinding(app)
     val store: ClientCoreStore<
         ClientCoreSnapshotData<ItemsState, UInt>,
@@ -61,7 +63,16 @@ class ItemsSampleController(
     var mode: SampleTransportMode = mode
     var lastTransportMessage: String? = null
 
+    init {
+        demoTour?.attach(app) { store.refreshSnapshot() }
+    }
+
     fun loadList(executeEffects: Boolean = true) {
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.LoadList)
+            return
+        }
         val outcome = store.dispatch(ItemsEvent.LoadList)
         if (executeEffects) {
             executeOutcomeEffects(outcome)
@@ -69,6 +80,11 @@ class ItemsSampleController(
     }
 
     fun openItem(itemId: String, executeEffects: Boolean = true) {
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.OpenItem(itemId))
+            return
+        }
         val outcome = store.dispatch(ItemsEvent.OpenItem(itemId))
         if (executeEffects) {
             executeOutcomeEffects(outcome)
@@ -76,13 +92,57 @@ class ItemsSampleController(
     }
 
     fun retryDetail(itemId: String, executeEffects: Boolean = true) {
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.LoadDetail(itemId))
+            return
+        }
         val outcome = store.dispatch(ItemsEvent.LoadDetail(itemId))
         if (executeEffects) {
             executeOutcomeEffects(outcome)
         }
     }
 
+    fun goHome(executeEffects: Boolean = true) {
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.SelectTab(TabId("home")))
+            return
+        }
+        val outcome = store.dispatch(ItemsEvent.SelectTab(TabId("home")))
+        if (executeEffects) {
+            executeOutcomeEffects(outcome)
+        }
+    }
+
+    fun dismissModal(executeEffects: Boolean = true) {
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.Navigate(ItemsNavigationAction.DismissModal))
+            return
+        }
+        val outcome = store.dispatch(ItemsEvent.Navigate(ItemsNavigationAction.DismissModal))
+        if (executeEffects) {
+            executeOutcomeEffects(outcome)
+        }
+    }
+
     fun goBack() {
+        val tour = demoTour
+        if (tour != null) {
+            val next = tour.nextInput()
+            val nextKind = next?.optString("kind")
+            val nextEventKind = if (nextKind == "event") next.optJSONObject("event")?.optString("kind") else null
+            if (nextEventKind == "select_tab") {
+                val tabId = next?.optJSONObject("event")?.optJSONObject("tab_id")?.optString("value")
+                if (tabId == "home") {
+                    tour.acceptUiEvent(ItemsEvent.SelectTab(TabId("home")))
+                    return
+                }
+            }
+            tour.acceptUiEvent(ItemsEvent.Back)
+            return
+        }
         try {
             val navigation = store.state.value.navigation
             val isDetailTabRoot = navigation.activeStack.size <= 1 &&
@@ -100,6 +160,11 @@ class ItemsSampleController(
     }
 
     fun openDeepLink(url: String, executeEffects: Boolean = true) {
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.OpenDeepLink(url))
+            return
+        }
         val normalizedURL = when {
             url == "aid://items" || url == "aid://items/" -> "https://example.com/items"
             url.startsWith("aid://items") -> {

@@ -38,6 +38,7 @@ android {
     sourceSets {
         getByName("main") {
             kotlin.srcDir(rootProject.file(".generated/sample-bindings/kotlin"))
+            assets.srcDir(rootProject.file(".generated/sample-bindings/assets"))
         }
         getByName("test") {
             kotlin.srcDir(rootProject.file(".generated/sample-bindings/kotlin"))

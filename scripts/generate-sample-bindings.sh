@@ -180,6 +180,19 @@ done
 
 cp "$LIB_FILE" "$OUT_DIR/lib/"
 
+TOUR_SRC="$AID_MVVM_DIR/samples/sample-client-core/fixtures/demo/demo_tour.json"
+if [ -f "$TOUR_SRC" ]; then
+    mkdir -p "$OUT_DIR/assets"
+    cp "$TOUR_SRC" "$OUT_DIR/assets/demo_tour.json"
+else
+    rm -f "$OUT_DIR/assets/demo_tour.json"
+    echo "warning: demo tour not found at $TOUR_SRC; continuing without staged tour" >&2
+fi
+
+if [ -d "$AID_MVVM_DIR/.git" ] && command -v git >/dev/null 2>&1; then
+    git -C "$AID_MVVM_DIR" rev-parse HEAD > "$OUT_DIR/framework-commit" || true
+fi
+
 echo "Staged files:"
 find "$OUT_DIR/kotlin" -type f | sort
 find "$OUT_DIR/lib" -type f | sort
