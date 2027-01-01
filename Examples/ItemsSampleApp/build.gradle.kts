@@ -1,4 +1,5 @@
 import java.io.File
+import org.gradle.api.GradleException
 
 plugins {
     id("com.android.application")
@@ -60,23 +61,16 @@ tasks.withType<Test>().configureEach {
 }
 
 val jnaAndroidLibOutput = rootProject.file(".generated/android-jni")
+val jnaAndroidStamp = rootProject.file(".generated/android-jni/.jna-android-extracted")
 
 val extractJnaAndroidLib by tasks.register("extractJnaAndroidLib") {
     group = "build setup"
     description = "Extract libjnidispatch.so from the Android JNA AAR into the jniLibs directory."
-    outputs.dir(jnaAndroidLibOutput)
+    inputs.files(jnaAndroid)
+    outputs.file(jnaAndroidStamp)
+    outputs.files(File(jnaAndroidLibOutput, "x86_64/libjnidispatch.so"))
     doLast {
-        // Resolve inside doLast so an offline build without the cached
-        // Android AAR does not fail the whole build; JVM/Robolectric
-        // tests use the desktop JAR, and the native library is only
-        // needed for device/emulator runs.
-        val files = try {
-            jnaAndroid.files
-        } catch (e: Exception) {
-            logger.warn("Skipping libjnidispatch.so extraction: could not resolve jnaAndroid configuration: ${e.message}")
-            emptyList<File>()
-        }
-        files.filter { it.name.endsWith(".aar") }.forEach { aar ->
+        jnaAndroid.files.filter { it.name.endsWith(".aar") }.forEach { aar ->
             zipTree(aar)
                 .matching { include("jni/*/libjnidispatch.so") }
                 .forEach { file ->
@@ -86,6 +80,12 @@ val extractJnaAndroidLib by tasks.register("extractJnaAndroidLib") {
                     file.copyTo(dest, overwrite = true)
                 }
         }
+        val x86_64Lib = File(jnaAndroidLibOutput, "x86_64/libjnidispatch.so")
+        if (!x86_64Lib.isFile) {
+            throw GradleException("Failed to extract libjnidispatch.so for x86_64 from the Android JNA AAR: $x86_64Lib does not exist")
+        }
+        jnaAndroidStamp.parentFile.mkdirs()
+        jnaAndroidStamp.writeText("extracted\n")
     }
 }
 
