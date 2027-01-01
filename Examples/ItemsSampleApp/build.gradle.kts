@@ -1,7 +1,14 @@
+import java.io.File
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val jnaAndroid by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
 }
 
 android {
@@ -52,11 +59,51 @@ tasks.withType<Test>().configureEach {
     systemProperty("jna.library.path", rootProject.file(".generated/sample-bindings/lib").absolutePath)
 }
 
+val jnaAndroidLibOutput = rootProject.file(".generated/android-jni")
+
+val extractJnaAndroidLib by tasks.register("extractJnaAndroidLib") {
+    group = "build setup"
+    description = "Extract libjnidispatch.so from the Android JNA AAR into the jniLibs directory."
+    outputs.dir(jnaAndroidLibOutput)
+    doLast {
+        // Resolve inside doLast so an offline build without the cached
+        // Android AAR does not fail the whole build; JVM/Robolectric
+        // tests use the desktop JAR, and the native library is only
+        // needed for device/emulator runs.
+        val files = try {
+            jnaAndroid.files
+        } catch (e: Exception) {
+            logger.warn("Skipping libjnidispatch.so extraction: could not resolve jnaAndroid configuration: ${e.message}")
+            emptyList<File>()
+        }
+        files.filter { it.name.endsWith(".aar") }.forEach { aar ->
+            zipTree(aar)
+                .matching { include("jni/*/libjnidispatch.so") }
+                .forEach { file ->
+                    val abi = file.parentFile.name
+                    val dest = File(jnaAndroidLibOutput, "$abi/libjnidispatch.so")
+                    dest.parentFile.mkdirs()
+                    file.copyTo(dest, overwrite = true)
+                }
+        }
+    }
+}
+
+tasks.matching {
+    (it.name.startsWith("merge") && it.name.contains("JniLib")) ||
+        it.name == "preBuild" ||
+        it.name.matches(Regex("^pre.*Build$")) ||
+        it.name.startsWith("package")
+}.configureEach {
+    dependsOn(extractJnaAndroidLib)
+}
+
 
 dependencies {
     implementation(project(":aid-android"))
     implementation(project(":aid-android-compose"))
     implementation("net.java.dev.jna:jna:5.16.0")
+    jnaAndroid("net.java.dev.jna:jna:5.16.0@aar")
 
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
