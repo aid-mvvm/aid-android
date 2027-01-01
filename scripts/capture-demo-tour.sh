@@ -254,7 +254,6 @@ capture_theme() {
 
     adb shell cmd uimode night "$night_value"
     adb shell rm -rf "$EXTERNAL_CAPTURE_DIR"
-    adb shell mkdir -p "$EXTERNAL_CAPTURE_DIR"
 
     local screenrecord_pid=""
     if [ "$is_light" = "1" ]; then
