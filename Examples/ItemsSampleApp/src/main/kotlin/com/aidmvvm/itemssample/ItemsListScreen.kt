@@ -1,6 +1,7 @@
 package com.aidmvvm.itemssample
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import uniffi.sample_client_core.ItemsListStatus
@@ -30,12 +34,14 @@ import uniffi.sample_client_core.ItemsListStatus
 @Composable
 fun ItemsListScreen(controller: ItemsSampleController) {
     val state by controller.store.state.collectAsState()
+    val demoMode = controller.demoTour != null
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
+        if (!demoMode) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -98,6 +104,16 @@ fun ItemsListScreen(controller: ItemsSampleController) {
                 }
             }
         }
+        }
+
+        Text(
+            text = if (demoMode) "Weekend trips" else "Items",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .semantics { heading() },
+        )
 
         HorizontalDivider()
 
@@ -111,7 +127,11 @@ fun ItemsListScreen(controller: ItemsSampleController) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(
+                            modifier = Modifier.semantics {
+                                contentDescription = "Loading items"
+                            },
+                        )
                         Text("Loading items…")
                     }
                 }
@@ -137,11 +157,20 @@ fun ItemsListScreen(controller: ItemsSampleController) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
-                        Button(
-                            onClick = { controller.loadList() },
-                            modifier = Modifier.testTag("reload"),
-                        ) {
-                            Text("Reload")
+                        if (demoMode) {
+                            Button(
+                                onClick = { controller.loadList() },
+                                modifier = Modifier.testTag("demo.items.retry"),
+                            ) {
+                                Text("Refresh")
+                            }
+                        } else {
+                            Button(
+                                onClick = { controller.loadList() },
+                                modifier = Modifier.testTag("reload"),
+                            ) {
+                                Text("Reload")
+                            }
                         }
                     }
                 }
@@ -169,7 +198,7 @@ fun ItemsListScreen(controller: ItemsSampleController) {
                         )
                         Button(
                             onClick = { controller.loadList() },
-                            modifier = Modifier.testTag("reload"),
+                            modifier = Modifier.testTag("demo.items.retry"),
                         ) {
                             Text("Retry")
                         }
@@ -178,24 +207,26 @@ fun ItemsListScreen(controller: ItemsSampleController) {
             }
             is ItemsListStatus.Loaded -> {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("demo.items.list"),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(listState.items, key = { it.id }) { item ->
-                        Button(
-                            onClick = { controller.openItem(item.id) },
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("item-${item.id}"),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
+                                .padding(16.dp)
+                                .testTag("demo.items.item.${item.id}")
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = item.title
+                                }
+                                .clickable { controller.openItem(item.id) },
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.Start,
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(

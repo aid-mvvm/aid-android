@@ -1,0 +1,80 @@
+name: Demo capture
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Rust 1.100.1
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
+
+      - name: Check out aid-mvvm
+        uses: actions/checkout@v4
+        with:
+          repository: aid-mvvm/aid-mvvm
+          ref: 207c33a69f76c899d7dfdc498fba3ef1373d9de8
+          path: .generated/aid-mvvm
+          persist-credentials: false
+
+      - name: Verify aid-mvvm commit
+        run: |
+          actual="$(git -C .generated/aid-mvvm rev-parse HEAD)"
+          if [ "$actual" != "207c33a69f76c899d7dfdc498fba3ef1373d9de8" ]; then
+            echo "Expected aid-mvvm commit 207c33a69f76c899d7dfdc498fba3ef1373d9de8, got $actual" >&2
+            exit 1
+          fi
+
+      - name: Generate sample bindings
+        run: bash scripts/generate-sample-bindings.sh --aid-mvvm-dir "$GITHUB_WORKSPACE/.generated/aid-mvvm"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+
+      - name: Capture demo tour on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -skin 1080x2400 -no-snapshot -no-window -gpu swiftshader_indirect
+          script: bash scripts/capture-demo-tour.sh --out-dir .generated/demo-media
+
+      - name: Upload demo media
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-demo-media
+          path: .generated/demo-media
+          retention-days: 7

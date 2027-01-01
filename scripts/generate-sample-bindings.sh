@@ -11,7 +11,8 @@ Options:
   --aid-mvvm-dir <path>  Path to the aid-mvvm repository (or set AID_MVVM_DIR).
                           If not supplied, clone into <repo_root>/.generated/aid-mvvm.
   --aid-mvvm-ref <ref>   Tag or commit to check out when cloning (or set AID_MVVM_REF).
-                          Default: refs/tags/v0.1.0 (release v0.1.0).
+                          Default: 207c33a69f76c899d7dfdc498fba3ef1373d9de8 (pinned commit
+                          containing the shared demo tour; no released tag contains it yet).
                           Ignored when --aid-mvvm-dir is supplied.
   --out-dir <path>       Output directory (default: <repo_root>/.generated/sample-bindings).
   -h, --help             Show this help message.
@@ -19,7 +20,14 @@ EOF
 }
 
 AID_MVVM_DIR="${AID_MVVM_DIR:-}"
-AID_MVVM_REF="${AID_MVVM_REF:-refs/tags/v0.1.0}"
+DEFAULT_AID_MVVM_REF="207c33a69f76c899d7dfdc498fba3ef1373d9de8"
+EXPECTED_AID_MVVM_COMMIT="207c33a69f76c899d7dfdc498fba3ef1373d9de8"
+if [ -n "${AID_MVVM_REF:-}" ]; then
+    AID_MVVM_REF_EXPLICIT=1
+else
+    AID_MVVM_REF_EXPLICIT=0
+fi
+AID_MVVM_REF="${AID_MVVM_REF:-$DEFAULT_AID_MVVM_REF}"
 OUT_DIR=""
 
 while [ $# -gt 0 ]; do
@@ -42,10 +50,12 @@ while [ $# -gt 0 ]; do
                 exit 1
             fi
             AID_MVVM_REF="$2"
+            AID_MVVM_REF_EXPLICIT=1
             shift 2
             ;;
         --aid-mvvm-ref=*)
             AID_MVVM_REF="${1#*=}"
+            AID_MVVM_REF_EXPLICIT=1
             shift
             ;;
         --out-dir)
@@ -94,10 +104,10 @@ if [ -z "$AID_MVVM_DIR" ]; then
     echo "Checking out aid-mvvm $AID_MVVM_REF..."
     git -C "$AID_MVVM_DIR" fetch origin "$AID_MVVM_REF"
     git -C "$AID_MVVM_DIR" checkout --detach FETCH_HEAD
-    if [ "$AID_MVVM_REF" = "refs/tags/v0.1.0" ] || [ "$AID_MVVM_REF" = "v0.1.0" ]; then
+    if [ "$AID_MVVM_REF_EXPLICIT" != "1" ] || [ "$AID_MVVM_REF" = "$DEFAULT_AID_MVVM_REF" ]; then
         actual_commit="$(git -C "$AID_MVVM_DIR" rev-parse HEAD)"
-        if [ "$actual_commit" != "b502b9f54057146b784304c79d673a4155e5982e" ]; then
-            echo "error: aid-mvvm release v0.1.0 (refs/tags/v0.1.0) resolved to $actual_commit, expected b502b9f54057146b784304c79d673a4155e5982e" >&2
+        if [ "$actual_commit" != "$EXPECTED_AID_MVVM_COMMIT" ]; then
+            echo "error: aid-mvvm default pin $DEFAULT_AID_MVVM_REF resolved to $actual_commit, expected $EXPECTED_AID_MVVM_COMMIT" >&2
             exit 1
         fi
     fi
@@ -169,6 +179,19 @@ for required in \
 done
 
 cp "$LIB_FILE" "$OUT_DIR/lib/"
+
+TOUR_SRC="$AID_MVVM_DIR/samples/sample-client-core/fixtures/demo/demo_tour.json"
+if [ -f "$TOUR_SRC" ]; then
+    mkdir -p "$OUT_DIR/assets"
+    cp "$TOUR_SRC" "$OUT_DIR/assets/demo_tour.json"
+else
+    rm -f "$OUT_DIR/assets/demo_tour.json"
+    echo "warning: demo tour not found at $TOUR_SRC; continuing without staged tour" >&2
+fi
+
+if [ -d "$AID_MVVM_DIR/.git" ] && command -v git >/dev/null 2>&1; then
+    git -C "$AID_MVVM_DIR" rev-parse HEAD > "$OUT_DIR/framework-commit" || true
+fi
 
 echo "Staged files:"
 find "$OUT_DIR/kotlin" -type f | sort

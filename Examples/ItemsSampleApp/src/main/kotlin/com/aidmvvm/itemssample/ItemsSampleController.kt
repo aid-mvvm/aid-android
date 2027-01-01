@@ -11,7 +11,9 @@ import uniffi.sample_client_core.ItemsDispatchOutcome
 import uniffi.sample_client_core.ItemsEffect
 import uniffi.sample_client_core.ItemsEvent
 import uniffi.sample_client_core.ItemsException
+import uniffi.aid_mvvm_router.TabId
 import uniffi.sample_client_core.ItemsNavigationAction
+import uniffi.sample_client_core.ItemsRoute
 import uniffi.sample_client_core.ItemsState
 import uniffi.sample_client_core.SampleConfig
 
@@ -23,8 +25,10 @@ class ItemsSampleController(
     ),
     private val transport: BundledSampleTransport = BundledSampleTransport(),
     mode: SampleTransportMode = SampleTransportMode.Success,
+    demoTour: DemoTour? = null,
 ) {
-    private val app: ItemsApp = ItemsApp(config)
+    val demoTour: DemoTour? = demoTour
+    private val app: ItemsApp = ItemsApp(demoTour?.config ?: config)
     private val binding: ItemsAppBinding = ItemsAppBinding(app)
     val store: ClientCoreStore<
         ClientCoreSnapshotData<ItemsState, UInt>,
@@ -59,45 +63,131 @@ class ItemsSampleController(
     var mode: SampleTransportMode = mode
     var lastTransportMessage: String? = null
 
+    init {
+        demoTour?.attach(app) { store.refreshSnapshot() }
+    }
+
     fun loadList(executeEffects: Boolean = true) {
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.LoadList)
+            return
+        }
         val outcome = store.dispatch(ItemsEvent.LoadList)
         if (executeEffects) {
-            executeEffects(outcome.effects)
+            executeOutcomeEffects(outcome)
         }
     }
 
     fun openItem(itemId: String, executeEffects: Boolean = true) {
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.OpenItem(itemId))
+            return
+        }
         val outcome = store.dispatch(ItemsEvent.OpenItem(itemId))
         if (executeEffects) {
-            executeEffects(outcome.effects)
+            executeOutcomeEffects(outcome)
         }
     }
 
     fun retryDetail(itemId: String, executeEffects: Boolean = true) {
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.LoadDetail(itemId))
+            return
+        }
         val outcome = store.dispatch(ItemsEvent.LoadDetail(itemId))
         if (executeEffects) {
-            executeEffects(outcome.effects)
+            executeOutcomeEffects(outcome)
+        }
+    }
+
+    fun goHome(executeEffects: Boolean = true) {
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.SelectTab(TabId("home")))
+            return
+        }
+        val outcome = store.dispatch(ItemsEvent.SelectTab(TabId("home")))
+        if (executeEffects) {
+            executeOutcomeEffects(outcome)
+        }
+    }
+
+    fun dismissModal(executeEffects: Boolean = true) {
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.Navigate(ItemsNavigationAction.DismissModal))
+            return
+        }
+        val outcome = store.dispatch(ItemsEvent.Navigate(ItemsNavigationAction.DismissModal))
+        if (executeEffects) {
+            executeOutcomeEffects(outcome)
         }
     }
 
     fun goBack() {
+        val tour = demoTour
+        if (tour != null) {
+            val next = tour.nextInput()
+            val nextKind = next?.optString("kind")
+            val nextEventKind = if (nextKind == "event") next.optJSONObject("event")?.optString("kind") else null
+            if (nextEventKind == "select_tab") {
+                val tabId = next?.optJSONObject("event")?.optJSONObject("tab_id")?.optString("value")
+                if (tabId == "home") {
+                    tour.acceptUiEvent(ItemsEvent.SelectTab(TabId("home")))
+                    return
+                }
+            }
+            tour.acceptUiEvent(ItemsEvent.Back)
+            return
+        }
         try {
-            store.dispatch(ItemsEvent.Back)
+            val navigation = store.state.value.navigation
+            val isDetailTabRoot = navigation.activeStack.size <= 1 &&
+                navigation.modals.isEmpty() &&
+                navigation.currentRoute is ItemsRoute.Detail
+            val outcome = if (isDetailTabRoot) {
+                store.dispatch(ItemsEvent.SelectTab(TabId("home")))
+            } else {
+                store.dispatch(ItemsEvent.Back)
+            }
+            executeOutcomeEffects(outcome)
         } catch (e: ClientCoreException) {
             // Ignore back navigation failures.
         }
     }
 
     fun openDeepLink(url: String, executeEffects: Boolean = true) {
-        val normalizedURL = if (url.startsWith("aid://items")) {
-            "https://example.com/items" + url.removePrefix("aid://items")
-        } else {
-            url
+        val tour = demoTour
+        if (tour != null) {
+            tour.acceptUiEvent(ItemsEvent.OpenDeepLink(url))
+            return
+        }
+        val normalizedURL = when {
+            url == "aid://items" || url == "aid://items/" -> "https://example.com/items"
+            url.startsWith("aid://items") -> {
+                "https://example.com/items" + url.removePrefix("aid://items")
+            }
+            else -> url
         }
         val outcome = store.dispatch(ItemsEvent.OpenDeepLink(normalizedURL))
         if (executeEffects) {
-            executeEffects(outcome.effects)
+            executeOutcomeEffects(outcome)
         }
+    }
+
+    private fun executeOutcomeEffects(outcome: ItemsDispatchOutcome) {
+        val cancelledIds = outcome.cancelledEffects.map { it.effectId.value }.toSet()
+        val pending = outcome.effects.filter { effect ->
+            val effectId = when (effect) {
+                is ItemsEffect.FetchList -> effect.effectId.value
+                is ItemsEffect.FetchDetail -> effect.effectId.value
+            }
+            effectId !in cancelledIds
+        }
+        executeEffects(pending)
     }
 
     fun executeEffects(effects: List<ItemsEffect>) {
@@ -108,7 +198,7 @@ class ItemsSampleController(
                     if (response.status in 200u..299u) {
                         val outcome = binding.submitApiResponse(effect.effectId, response)
                         store.refreshSnapshot()
-                        executeEffects(outcome.effects)
+                        executeOutcomeEffects(outcome)
                     } else {
                         val message = "Unable to load items (HTTP ${response.status})."
                         lastTransportMessage = message
@@ -117,7 +207,7 @@ class ItemsSampleController(
                             ItemsEvent.ListLoadFailed(message),
                         )
                         store.refreshSnapshot()
-                        executeEffects(outcome.effects)
+                        executeOutcomeEffects(outcome)
                     }
                 }
                 is ItemsEffect.FetchDetail -> {
@@ -125,7 +215,7 @@ class ItemsSampleController(
                     if (response.status in 200u..299u) {
                         val outcome = binding.submitApiResponse(effect.effectId, response)
                         store.refreshSnapshot()
-                        executeEffects(outcome.effects)
+                        executeOutcomeEffects(outcome)
                     } else {
                         val message = "Unable to load item (HTTP ${response.status})."
                         lastTransportMessage = message
@@ -134,7 +224,7 @@ class ItemsSampleController(
                             ItemsEvent.DetailLoadFailed(effect.itemId, message),
                         )
                         store.refreshSnapshot()
-                        executeEffects(outcome.effects)
+                        executeOutcomeEffects(outcome)
                     }
                 }
             }

@@ -128,7 +128,9 @@ class ItemsSampleFlowTest {
         composeRule.onNodeWithText("Sample Item 1").assertIsDisplayed()
 
         controller.openItem("item-1")
-        assertEquals(listOf(ItemsRoute.Detail("item-1")), controller.adapter.path)
+        assertEquals(ItemsRoute.Detail("item-1"), controller.adapter.navigationState.activeStack.lastOrNull())
+        assertEquals(listOf(ItemsRoute.Detail("item-1")), controller.adapter.navigationState.activeStack)
+        assertTrue("Expected detail to be the root of its tab", controller.adapter.path.isEmpty())
         val loadedDetail = controller.store.state.value.detail
         assertTrue(
             "Expected detail state to be loaded, got $loadedDetail",
@@ -193,7 +195,8 @@ class ItemsSampleFlowTest {
         val controller = ItemsSampleController(mode = SampleTransportMode.Success)
         controller.openDeepLink("aid://items/detail?id=item-2")
         assertEquals(ItemsRoute.Detail("item-2"), controller.adapter.navigationState.activeStack.lastOrNull())
-        assertEquals(listOf(ItemsRoute.Detail("item-2")), controller.adapter.path)
+        assertEquals(listOf(ItemsRoute.Detail("item-2")), controller.adapter.navigationState.activeStack)
+        assertTrue("Expected detail to be the root of its tab", controller.adapter.path.isEmpty())
         val loadedDetail = controller.store.state.value.detail
         assertTrue(
             "Expected detail state to be loaded, got $loadedDetail",
@@ -205,7 +208,10 @@ class ItemsSampleFlowTest {
         composeRule.onNodeWithText(loadedDetail.item.body).performScrollTo().assertIsDisplayed()
 
         controller.goBack()
+        composeRule.waitForIdle()
         assertTrue("Expected navigation path to be empty after back", controller.adapter.path.isEmpty())
+        assertEquals(ItemsRoute.List, controller.adapter.navigationState.activeStack.lastOrNull())
+        composeRule.onNodeWithText("Sample Item 1").assertIsDisplayed()
     }
 
     @Test

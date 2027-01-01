@@ -199,7 +199,7 @@ Requirements for the compose module: Android SDK platform 35, minSdk 24, JDK 17.
 
 ## Items sample app
 
-See the [Items sample app](Examples/ItemsSampleApp/README.md) — a Jetpack Compose app (`com.aidmvvm.itemssample`) using the shared items reference feature through `ClientCoreStore` and `ClientCoreNavigation`.
+See the [Items sample app](Examples/ItemsSampleApp/README.md) — a Jetpack Compose app (`com.aidmvvm.itemssample`) using the shared items reference feature through `ClientCoreStore` and `ClientCoreNavigation`. The sample bindings are generated from aid-mvvm commit `207c33a69f76c899d7dfdc498fba3ef1373d9de8`; see the sample README for demo tour capture instructions.
 
 ## Contributing
 
