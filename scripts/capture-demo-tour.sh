@@ -94,9 +94,9 @@ PY
 if [ -n "${AID_SAMPLE_AAR:-}" ]; then
     extract_aar_jni "$AID_SAMPLE_AAR"
 elif [ -x "$FRAMEWORK_DIR/samples/sample-client-core/scripts/package-android-aar.sh" ] || [ -f "$FRAMEWORK_DIR/samples/sample-client-core/scripts/package-android-aar.sh" ]; then
-    AAR_DIR=".generated/android-aar"
+    AAR_DIR="$REPO_ROOT/.generated/android-aar"
     mkdir -p "$AAR_DIR"
-    bash "$FRAMEWORK_DIR/samples/sample-client-core/scripts/package-android-aar.sh" --out-dir "$AAR_DIR"
+    (cd "$FRAMEWORK_DIR/samples/sample-client-core" && bash scripts/package-android-aar.sh --out-dir "$AAR_DIR")
     AAR_FILE=$(find "$AAR_DIR" -type f -name '*.aar' -print -quit)
     if [ -z "$AAR_FILE" ]; then
         echo "error: package-android-aar.sh did not produce an AAR under $AAR_DIR" >&2
@@ -149,7 +149,7 @@ if ! device_connected; then
         echo "error: required system image not installed: system-images;android-34;google_apis;x86_64 (looked for $SYSTEM_IMAGE_DIR)" >&2
         exit 1
     fi
-    if ! "$SDK_DIR/platform-tools/emulator" -list-avds 2>/dev/null | grep -qx 'aid-demo'; then
+    if ! "$SDK_DIR/emulator/emulator" -list-avds 2>/dev/null | grep -qx 'aid-demo'; then
         if ! command -v avdmanager >/dev/null 2>&1 && [ ! -x "$SDK_DIR/cmdline-tools/latest/bin/avdmanager" ] && [ ! -x "$SDK_DIR/tools/bin/avdmanager" ]; then
             echo "error: avdmanager not found under $SDK_DIR; cannot create AVD aid-demo" >&2
             exit 1
@@ -163,8 +163,37 @@ if ! device_connected; then
         fi
         "${AVD_MANAGER[@]}" create avd -n aid-demo -k "system-images;android-34;google_apis;x86_64" --force
     fi
+    AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+    AVD_CONFIG="$AVD_HOME/aid-demo.avd/config.ini"
+    if [ -f "$AVD_CONFIG" ]; then
+        python3 - "$AVD_CONFIG" <<'PY'
+import sys
+from pathlib import Path
+
+config_path = Path(sys.argv[1])
+desired = {
+    "hw.lcd.width": "1080",
+    "hw.lcd.height": "2400",
+    "hw.lcd.density": "420",
+}
+lines = config_path.read_text(encoding="utf-8").splitlines()
+seen = set()
+updated = []
+for line in lines:
+    key = line.split("=", 1)[0].strip() if "=" in line else None
+    if key in desired:
+        updated.append(f"{key}={desired[key]}")
+        seen.add(key)
+    else:
+        updated.append(line)
+for key, value in desired.items():
+    if key not in seen:
+        updated.append(f"{key}={value}")
+config_path.write_text("\n".join(updated) + "\n", encoding="utf-8")
+PY
+    fi
     EMULATOR_ARGS=(
-        "$SDK_DIR/platform-tools/emulator" -avd aid-demo
+        "$SDK_DIR/emulator/emulator" -avd aid-demo
         -skin 1080x2400
         -no-window -no-audio -no-snapshot
         -gpu swiftshader_indirect
@@ -244,7 +273,7 @@ capture_theme() {
             if [ -n "${captured[$marker]:-}" ]; then
                 continue
             fi
-            if adb shell test -f "$EXTERNAL_CAPTURE_DIR/$marker.ready" >/dev/null 2>&1; then
+            if marker_output=$(adb shell "ls '$EXTERNAL_CAPTURE_DIR/$marker.ready'" 2>&1) && ! printf '%s' "$marker_output" | grep -q "No such file"; then
                 adb exec-out screencap -p > "$OUT_DIR/android-${marker}-${theme}.png"
                 captured["$marker"]=1
             fi
