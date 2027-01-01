@@ -36,25 +36,25 @@ jobs:
       - name: Run Compose navigation tests
         run: ./gradlew --no-daemon :aid-android-compose:testDebugUnitTest
 
-      - name: Checkout aid-mvvm v0.1.0
+      - name: Checkout aid-mvvm 207c33a69f76c899d7dfdc498fba3ef1373d9de8
         uses: actions/checkout@v7
         with:
           repository: aid-mvvm/aid-mvvm
-          ref: refs/tags/v0.1.0
+          ref: 207c33a69f76c899d7dfdc498fba3ef1373d9de8
           path: .generated/aid-mvvm
           persist-credentials: false
 
-      - name: Verify framework tag commit
+      - name: Verify framework pinned commit
         run: |
           actual_commit="$(git -C .generated/aid-mvvm rev-parse HEAD)"
           echo "aid-mvvm commit: $actual_commit"
-          if [ "$actual_commit" != "b502b9f54057146b784304c79d673a4155e5982e" ]; then
-            echo "error: expected aid-mvvm v0.1.0 commit b502b9f54057146b784304c79d673a4155e5982e, got $actual_commit" >&2
+          if [ "$actual_commit" != "207c33a69f76c899d7dfdc498fba3ef1373d9de8" ]; then
+            echo "error: expected aid-mvvm pinned commit 207c33a69f76c899d7dfdc498fba3ef1373d9de8, got $actual_commit" >&2
             exit 1
           fi
 
       - name: Generate sample bindings
-        # Use the verified checkout of aid-mvvm v0.1.0 (refs/tags/v0.1.0)
+        # Use the verified checkout of aid-mvvm 207c33a69f76c899d7dfdc498fba3ef1373d9de8
         # instead of letting the script clone and check it out itself.
         run: bash scripts/generate-sample-bindings.sh --aid-mvvm-dir "$GITHUB_WORKSPACE/.generated/aid-mvvm"
 
