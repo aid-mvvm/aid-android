@@ -98,6 +98,30 @@ The script supports:
 
 The `:sample-bindings-tests` module is included only after generation into the default output directory. Integration tests load the native library through JNA and need no emulator. Generated output under `.generated/` is ignored by git.
 
+## Items fixture conformance tests
+
+`ItemsFixtureConformanceTest` replays every JSON fixture under `fixtures/items`
+(schema version 1), including `rejected_event_errors_sequence`. The fixtures
+are vendored from aid-mvvm/aid-mvvm commit
+`bc357d60a671a27897cec9cd2936caea41413cae` and must not be edited; the test
+verifies their SHA-256 hashes are unchanged after the run.
+
+The test locates `fixtures/items` by walking up from the Gradle test working
+directory to the repository root, parses each fixture with a small in-test JSON
+parser (no JSON library dependency), and replays its steps in order through
+`ClientCoreStore` backed by `ItemsAppBinding` around the generated `ItemsApp`
+(using the fixture `config` when present, otherwise
+`https://example.test` / `test` / max items `10`). Before replaying steps it
+checks the initial state and initial navigation, then compares state, effects,
+navigation, `ignored`, `cancelled_effects`, `queued` when present, and
+`error` (a `reducer` error) for each step, stopping a fixture at its first
+differing step and failing once with the list of failing fixture names. Run it
+with a JDK 17 `JAVA_HOME` set:
+
+```bash
+./gradlew --no-daemon :sample-bindings-tests:test --tests dev.aidmvvm.android.sample.ItemsFixtureConformanceTest
+```
+
 ## Compose navigation adapter
 
 The `:aid-android-compose` module is an Android library that renders the router's current navigation state with Jetpack Compose.
