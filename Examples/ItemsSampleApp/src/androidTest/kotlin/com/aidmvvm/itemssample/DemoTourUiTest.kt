@@ -43,6 +43,9 @@ class DemoTourUiTest {
     @After
     fun tearDown() {
         if (::scenario.isInitialized) {
+            if (::activity.isInitialized) {
+                runOnMain { activity.finish() }
+            }
             scenario.close()
         }
     }
@@ -81,19 +84,30 @@ class DemoTourUiTest {
         val captureDir = InstrumentationRegistry.getArguments()
             .getString("AID_CAPTURE_DIR")
         if (!captureDir.isNullOrBlank()) {
+            val targetDir = if (File(captureDir).isAbsolute) {
+                File(captureDir)
+            } else {
+                File(activity.getExternalFilesDir(null), captureDir)
+            }
             runOnMain {
-                val targetDir = if (File(captureDir).isAbsolute) {
-                    File(captureDir)
-                } else {
-                    File(activity.getExternalFilesDir(null), captureDir)
-                }
                 targetDir.mkdirs()
                 File(targetDir, "$sceneId-$checkpointId.ready").writeText(
                     "$sceneId:$checkpointId\n",
                 )
             }
-            // Give the host a brief window to screenshot after the marker appears.
-            Thread.sleep(1000)
+            // Handshake: wait until the host deletes the ready marker after
+            // capturing the screenshot, so the tour does not advance early.
+            val markerFile = File(targetDir, "$sceneId-$checkpointId.ready")
+            val deadline = System.currentTimeMillis() + 15_000
+            while (markerFile.exists()) {
+                if (System.currentTimeMillis() >= deadline) {
+                    throw AssertionError(
+                        "DemoTourUiTest: timed out waiting for host to consume " +
+                            "ready marker: $sceneId-$checkpointId.ready",
+                    )
+                }
+                Thread.sleep(100)
+            }
         }
     }
 
@@ -120,8 +134,15 @@ class DemoTourUiTest {
                         }
                     }
                     "open_item" -> {
+                        val itemId = eventJson.getString("item_id")
+                        composeRule.waitUntil(timeoutMillis = 10_000) {
+                            composeRule.onAllNodesWithTag(
+                                "demo.items.item.$itemId",
+                                useUnmergedTree = true,
+                            ).fetchSemanticsNodes().isNotEmpty()
+                        }
                         composeRule.onNodeWithTag(
-                            "demo.items.item.${eventJson.getString("item_id")}",
+                            "demo.items.item.$itemId",
                             useUnmergedTree = true,
                         ).performClick()
                     }

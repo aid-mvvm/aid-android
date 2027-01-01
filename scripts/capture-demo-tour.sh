@@ -274,10 +274,13 @@ capture_theme() {
             fi
             if marker_output=$(adb shell "ls '$EXTERNAL_CAPTURE_DIR/$marker.ready'" 2>&1) && ! printf '%s' "$marker_output" | grep -q "No such file"; then
                 adb exec-out screencap -p > "$OUT_DIR/android-${marker}-${theme}.png"
-                captured["$marker"]=1
+                if [ -s "$OUT_DIR/android-${marker}-${theme}.png" ]; then
+                    adb shell rm -f "$EXTERNAL_CAPTURE_DIR/$marker.ready"
+                    captured["$marker"]=1
+                fi
             fi
         done < "$EXPECTED_MARKERS_FILE"
-        sleep 1
+        sleep 0.2
     done
     wait "$test_pid" || true
 
