@@ -14,6 +14,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures {
@@ -39,6 +40,7 @@ android {
         getByName("main") {
             kotlin.srcDir(rootProject.file(".generated/sample-bindings/kotlin"))
             assets.srcDir(rootProject.file(".generated/sample-bindings/assets"))
+            jniLibs.srcDir(rootProject.file(".generated/android-jni"))
         }
         getByName("test") {
             kotlin.srcDir(rootProject.file(".generated/sample-bindings/kotlin"))
@@ -49,6 +51,7 @@ android {
 tasks.withType<Test>().configureEach {
     systemProperty("jna.library.path", rootProject.file(".generated/sample-bindings/lib").absolutePath)
 }
+
 
 dependencies {
     implementation(project(":aid-android"))
@@ -69,4 +72,15 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-junit4:1.7.6")
     testImplementation("androidx.test:runner:1.6.2")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    // Align Espresso with the cached androidx.test 1.6.2 set: the Compose BOM
+    // otherwise resolves espresso-core 3.5.0, whose espresso-idling-resource
+    // 3.5.0 / jsr305 2.0.2 artifacts are not available offline.
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.0")
+    androidTestImplementation("androidx.test.espresso:espresso-idling-resource:3.6.0")
 }
